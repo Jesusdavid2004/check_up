@@ -18,8 +18,8 @@ class PaymentConfirmScreen extends StatefulWidget {
 }
 
 class _PaymentConfirmScreenState extends State<PaymentConfirmScreen> {
-  String _cardHolder = '';
-  String _cardLastFour = '';
+  String _cardHolder = 'Card holder';
+  String _cardLastFour = '98';
   String _paymentMethod = 'Credit';
   bool _isLoading = false;
   final _promoController = TextEditingController(text: 'PROMO20-08');
@@ -31,78 +31,104 @@ class _PaymentConfirmScreenState extends State<PaymentConfirmScreen> {
   }
 
   Future<void> _processPayment() async {
+    print('💾 GUARDANDO: ${widget.productName} - \$${widget.totalPrice}');
     setState(() => _isLoading = true);
 
-    final order = Order(
-      productName: widget.productName,
-      totalPrice: widget.totalPrice,
-      paymentMethod: _paymentMethod,
-      cardHolder: _cardHolder,
-      cardLastFour: _cardLastFour,
-      promoCode: _promoController.text.trim(),
-      createdAt: DateTime.now().toIso8601String(),
-    );
+    try {
+      final order = Order(
+        productName: widget.productName,
+        totalPrice: widget.totalPrice,
+        paymentMethod: _paymentMethod,
+        cardHolder: _cardHolder,
+        cardLastFour: _cardLastFour,
+        promoCode: _promoController.text.trim(),
+        createdAt: DateTime.now().toIso8601String(),
+      );
 
-    await DatabaseHelper.instance.insertOrder(order);
-    setState(() => _isLoading = false);
+      final id = await DatabaseHelper.instance.insertOrder(order);
+      print('✅ GUARDADO CON ID: $id');
 
-    if (!mounted) return;
+      setState(() => _isLoading = false);
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => AlertDialog(
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: const BoxDecoration(
-                color: Color(0xFF5B6EF7),
-                shape: BoxShape.circle,
+      if (!mounted) return;
+
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF5B6EF7),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.check,
+                    color: Colors.white, size: 36),
               ),
-              child:
-                  const Icon(Icons.check, color: Colors.white, size: 36),
-            ),
-            const SizedBox(height: 16),
-            const Text('Payment Successful!',
-                style: TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center),
-            const SizedBox(height: 8),
-            Text(
-              'Your order for "${widget.productName}" has been placed.',
-              textAlign: TextAlign.center,
-              style:
-                  const TextStyle(color: Colors.grey, fontSize: 13),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () =>
-                    Navigator.of(context).popUntil((r) => r.isFirst),
-                child: const Text('Back to Home'),
+              const SizedBox(height: 16),
+              const Text('Payment Successful!',
+                  style: TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.bold),
+                  textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              Text(
+                '"${widget.productName}" ordered successfully.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    color: Colors.grey, fontSize: 13),
               ),
-            ),
-          ],
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF5B6EF7),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(30)),
+                  ),
+                  onPressed: () =>
+                      Navigator.of(context).popUntil((r) => r.isFirst),
+                  child: const Text('Back to Home'),
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-    );
+      );
+    } catch (e) {
+      print('❌ ERROR AL GUARDAR: $e');
+      setState(() => _isLoading = false);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error al guardar: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final hasCard = _cardHolder.isNotEmpty && _cardLastFour.isNotEmpty;
-
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F6FB),
+      backgroundColor: const Color(0xFFEFF1F8),
       appBar: AppBar(
+        backgroundColor: const Color(0xFFEFF1F8),
+        elevation: 0,
         leading: const BackButton(color: Colors.black),
-        title: const Text('Payment'),
+        title: const Text('Payment',
+            style: TextStyle(
+                color: Colors.black,
+                fontSize: 17,
+                fontWeight: FontWeight.w600)),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -110,7 +136,7 @@ class _PaymentConfirmScreenState extends State<PaymentConfirmScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Nike-style promo card ──────────────────────────────
+            // ── Promo Banner ─────────────────────────────────────
             Container(
               width: double.infinity,
               height: 160,
@@ -124,7 +150,6 @@ class _PaymentConfirmScreenState extends State<PaymentConfirmScreen> {
               ),
               child: Stack(
                 children: [
-                  // Big "50" watermark
                   Positioned(
                     right: -10,
                     bottom: -20,
@@ -133,7 +158,7 @@ class _PaymentConfirmScreenState extends State<PaymentConfirmScreen> {
                       style: TextStyle(
                         fontSize: 130,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white.withOpacity(0.15),
+                        color: Colors.white.withValues(alpha: 0.15),
                       ),
                     ),
                   ),
@@ -142,7 +167,6 @@ class _PaymentConfirmScreenState extends State<PaymentConfirmScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Nike swoosh icon
                         Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 4),
@@ -175,7 +199,7 @@ class _PaymentConfirmScreenState extends State<PaymentConfirmScreen> {
             ),
             const SizedBox(height: 28),
 
-            // ── Payment information ────────────────────────────────
+            // ── Payment information ───────────────────────────────
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -186,18 +210,21 @@ class _PaymentConfirmScreenState extends State<PaymentConfirmScreen> {
                         color: Colors.black)),
                 GestureDetector(
                   onTap: () async {
-                    // Navega a pantalla 3 (Payment data) y espera resultado
-                    final result = await Navigator.push<Map<String, String>>(
+                    final result =
+                        await Navigator.push<Map<String, String>>(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => const PaymentDataScreen(),
-                      ),
+                          builder: (_) => const PaymentDataScreen()),
                     );
+                    print('📦 RESULTADO DE PAYMENT DATA: $result');
                     if (result != null) {
                       setState(() {
-                        _cardHolder = result['cardHolder'] ?? '';
-                        _cardLastFour = result['cardLastFour'] ?? '';
-                        _paymentMethod = result['paymentMethod'] ?? 'Credit';
+                        _cardHolder =
+                            result['cardHolder'] ?? 'Card holder';
+                        _cardLastFour =
+                            result['cardLastFour'] ?? '****';
+                        _paymentMethod =
+                            result['paymentMethod'] ?? 'Credit';
                       });
                     }
                   },
@@ -211,7 +238,7 @@ class _PaymentConfirmScreenState extends State<PaymentConfirmScreen> {
             ),
             const SizedBox(height: 12),
 
-            // Card info box
+            // ── Card info ─────────────────────────────────────────
             Container(
               padding: const EdgeInsets.symmetric(
                   horizontal: 16, vertical: 14),
@@ -220,7 +247,7 @@ class _PaymentConfirmScreenState extends State<PaymentConfirmScreen> {
                 borderRadius: BorderRadius.circular(14),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -228,30 +255,30 @@ class _PaymentConfirmScreenState extends State<PaymentConfirmScreen> {
               ),
               child: Row(
                 children: [
-                  // Mastercard circles
                   SizedBox(
-                    width: 42,
-                    height: 28,
+                    width: 46,
+                    height: 32,
                     child: Stack(
                       children: [
                         Positioned(
                           left: 0,
                           child: Container(
-                            width: 26,
-                            height: 26,
+                            width: 28,
+                            height: 28,
                             decoration: const BoxDecoration(
-                              color: Colors.red,
+                              color: Color(0xFFEB001B),
                               shape: BoxShape.circle,
                             ),
                           ),
                         ),
                         Positioned(
-                          left: 14,
+                          left: 16,
                           child: Container(
-                            width: 26,
-                            height: 26,
+                            width: 28,
+                            height: 28,
                             decoration: BoxDecoration(
-                              color: Colors.orange.withOpacity(0.85),
+                              color: const Color(0xFFF79E1B)
+                                  .withValues(alpha: 0.9),
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -263,17 +290,13 @@ class _PaymentConfirmScreenState extends State<PaymentConfirmScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Text(_cardHolder,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                              color: Colors.black)),
                       Text(
-                        hasCard ? _cardHolder : 'Card holder',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14,
-                            color: Colors.black),
-                      ),
-                      Text(
-                        hasCard
-                            ? 'Master Card ending **$_cardLastFour'
-                            : 'Master Card ending **98',
+                        'Master Card ending **$_cardLastFour',
                         style: const TextStyle(
                             color: Colors.grey, fontSize: 12),
                       ),
@@ -284,27 +307,54 @@ class _PaymentConfirmScreenState extends State<PaymentConfirmScreen> {
             ),
             const SizedBox(height: 24),
 
-            // ── Promo code ─────────────────────────────────────────
+            // ── Promo code ────────────────────────────────────────
             const Text('Use promo code',
                 style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
                     color: Colors.black)),
             const SizedBox(height: 10),
-            TextField(
-              controller: _promoController,
-              style: const TextStyle(
-                  color: Color(0xFFAAAAAA), fontSize: 14),
-              decoration: const InputDecoration(
-                hintText: 'PROMO20-08',
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: TextField(
+                controller: _promoController,
+                style: const TextStyle(
+                    color: Color(0xFFAAAAAA), fontSize: 14),
+                decoration: const InputDecoration(
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  hintText: 'PROMO20-08',
+                  contentPadding: EdgeInsets.symmetric(
+                      horizontal: 16, vertical: 16),
+                ),
               ),
             ),
             const SizedBox(height: 36),
 
-            // ── Pay button ─────────────────────────────────────────
+            // ── Pay button ────────────────────────────────────────
             SizedBox(
               width: double.infinity,
+              height: 56,
               child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF5B6EF7),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                ),
                 onPressed: _isLoading ? null : _processPayment,
                 child: _isLoading
                     ? const SizedBox(
@@ -313,7 +363,10 @@ class _PaymentConfirmScreenState extends State<PaymentConfirmScreen> {
                         child: CircularProgressIndicator(
                             color: Colors.white, strokeWidth: 2),
                       )
-                    : const Text('Pay'),
+                    : const Text('Pay',
+                        style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold)),
               ),
             ),
             const SizedBox(height: 16),
